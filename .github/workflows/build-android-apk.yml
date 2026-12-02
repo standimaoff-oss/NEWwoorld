@@ -3,7 +3,6 @@ name: ShopSim release (Windows + Android) and tests
 on:
   push:
     branches: [arena/25ad0140-newwoorld]
-    paths: [.github/workflows/shopsim-release.yml]
   workflow_dispatch:
     inputs:
       version:
