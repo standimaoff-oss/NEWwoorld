@@ -1,0 +1,192 @@
+name: ShopSim release (Windows + Android) and tests
+
+on:
+  push:
+    branches: [arena/25ad0140-newwoorld]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "ShopSim version"
+        required: true
+        default: "0.5.86"
+      chongqing_in_apk:
+        description: "Include Chongqing in APK"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  SRC: shop-sim/ShopSim
+  ZIP: shop-sim/ShopSim-win64.zip
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: NEWwoorld
+      - name: Checkout Shop-sim (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 shop-sim
+          cd shop-sim
+          git remote add origin https://github.com/standimaoff-oss/Shop-sim.git
+          git fetch --depth 1 origin main
+          git checkout --detach FETCH_HEAD
+      - name: Extract assets
+        run: |
+          cd "$SRC"
+          unzip -q "../../$ZIP" 'ShopSim/assets/*' -d /tmp/assets_x
+          mv /tmp/assets_x/ShopSim/assets .
+          du -sh assets
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake g++ make libx11-dev libxrandr-dev libxi-dev \
+            libxcursor-dev libxinerama-dev libgl1-mesa-dev xvfb python3-pil > /dev/null
+      - name: Build Linux
+        run: |
+          cmake -S "$SRC" -B build-linux -DCMAKE_BUILD_TYPE=Release > /tmp/cmake-linux.log
+          cmake --build build-linux -j2 > /tmp/build-linux.log 2>&1
+          tail -5 /tmp/build-linux.log
+      - name: Run regression suite
+        run: |
+          mkdir -p "$HOME/.cache"
+          bash "$SRC/tools/regress.sh" "$PWD/build-linux/game" "$PWD/regress.log" > "$PWD/regress.out" 2>&1 || true
+          cat "$PWD/regress.out"
+          echo "=== summary ==="
+          grep -aE "PASS|FAIL|REGRESS_DONE" "$PWD/regress.log" | tail -70
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-test-log
+          path: |
+            regress.log
+            regress.out
+
+  windows:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: NEWwoorld
+      - name: Checkout Shop-sim (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 shop-sim
+          cd shop-sim
+          git remote add origin https://github.com/standimaoff-oss/Shop-sim.git
+          git fetch --depth 1 origin main
+          git checkout --detach FETCH_HEAD
+      - name: Extract assets
+        run: |
+          cd "$SRC"
+          unzip -q "../../$ZIP" 'ShopSim/assets/*' -d /tmp/assets_x
+          mv /tmp/assets_x/ShopSim/assets .
+      - name: Install MinGW
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake make g++-mingw-w64-x86-64-posix > /dev/null
+      - name: Build Windows exe
+        run: |
+          cmake -S "$SRC" -B build-win -DCMAKE_TOOLCHAIN_FILE="$SRC/cmake/mingw-w64.cmake" -DCMAKE_BUILD_TYPE=Release > /tmp/cmake-win.log
+          cmake --build build-win -j2 > /tmp/build-win.log 2>&1
+          tail -5 /tmp/build-win.log
+          ls -la build-win/game/ShopSim.exe
+      - name: Package Windows release
+        run: |
+          mkdir -p stage/ShopSim
+          cp -r "$SRC/assets" stage/ShopSim/
+          cp build-win/game/ShopSim.exe stage/ShopSim/
+          cp "$SRC/ShopSim_lowspec.bat" "$SRC/README.md" "$SRC/PLAN.md" "$SRC/IDEAS.md" "$SRC/LICENSES.md" stage/ShopSim/
+          cp -r "$SRC/licenses" stage/ShopSim/
+          cp NEWwoorld/chongqing_plan.png stage/ShopSim/
+          cd stage && zip -q -r -9 ../ShopSim-win64.zip ShopSim
+          cd .. && unzip -tq ShopSim-win64.zip | tail -2 && ls -la ShopSim-win64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: ShopSim-win64.zip
+
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: NEWwoorld
+      - name: Checkout Shop-sim (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 shop-sim
+          cd shop-sim
+          git remote add origin https://github.com/standimaoff-oss/Shop-sim.git
+          git fetch --depth 1 origin main
+          git checkout --detach FETCH_HEAD
+      - name: Extract assets
+        run: |
+          cd "$SRC"
+          unzip -q "../../$ZIP" 'ShopSim/assets/*' -d /tmp/assets_x
+          mv /tmp/assets_x/ShopSim/assets .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK platform, build-tools and NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" > /tmp/sdkmanager.log 2>&1
+          tail -5 /tmp/sdkmanager.log
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake make python3-pil > /dev/null
+      - name: Build APK
+        env:
+          ANDROID_NDK: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.3.11579264
+          BUILD_TOOLS: ${{ env.ANDROID_SDK_ROOT }}/build-tools/34.0.0
+          ANDROID_JAR: ${{ env.ANDROID_SDK_ROOT }}/platforms/android-34/android.jar
+          JAVA_HOME: ${{ env.JAVA_HOME }}
+          APK_CQ: ${{ inputs.chongqing_in_apk && '1' || '0' }}
+          APK_MAXTEX: "512"
+        run: |
+          bash "$SRC/android/build_apk.sh" "$PWD/build/android" "$PWD/ShopSim.apk"
+          ls -la ShopSim.apk
+      - name: Verify APK
+        run: |
+          unzip -tq ShopSim.apk | tail -2
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --min-sdk-version 21 ShopSim.apk
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt" dump badging ShopSim.apk | head -4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: ShopSim.apk
+
+  release:
+    needs: [linux-tests, windows, android]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: NEWwoorld
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="shopsim-v${{ inputs.version }}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --target "arena/25ad0140-newwoorld" \
+              --title "ShopSim ${{ inputs.version }} (Windows + Android)" \
+              --notes "Windows 64-bit (exe + assets) and Android APK (arm64-v8a + armeabi-v7a, Android 5.0+, OpenGL ES 3.0, includes Chongqing). Built from standimaoff-oss/Shop-sim@${{ github.sha }}."
+          gh release upload "$TAG" --repo "${{ github.repository }}" --clobber \
+            artifacts/windows-release/ShopSim-win64.zip \
+            artifacts/android-release/ShopSim.apk \
+            NEWwoorld/chongqing_plan.png \
+            artifacts/linux-test-log/regress.log
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | [.name,.size,.url] | @tsv'

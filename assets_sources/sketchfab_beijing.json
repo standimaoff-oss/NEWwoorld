@@ -1,0 +1,21 @@
+{
+  "_comment": "Пресет поиска моделей для Пекина. Лицензии проверяются по ответу API, а не по параметру запроса: сервер Sketchfab иногда возвращает модели с другими лицензиями.",
+  "licenses": ["by-nc", "by-nc-sa"],
+  "include_nd": false,
+  "max_faces": 60000,
+  "per_query": 6,
+  "queries": [
+    {"q": "chinese lantern", "tags": ["chinese"], "why": "красные фонари у ворот и в хутунах"},
+    {"q": "stone lion china", "tags": ["lion"], "why": "львы-стражи у ворот и храмов"},
+    {"q": "paifang gate", "tags": [], "why": "пайфан — декоративные ворота"},
+    {"q": "chinese roof", "tags": ["chinese"], "why": "загнутые углы крыш, черепица"},
+    {"q": "hutong beijing", "tags": [], "why": "домовладения хутунов"},
+    {"q": "incense burner bronze", "tags": [], "why": "дворцовая утварь"},
+    {"q": "chinese market stall", "tags": ["market"], "why": "торговые ряды и еда"},
+    {"q": "food cart street", "tags": ["cart"], "why": "фургоны уличной еды"},
+    {"q": "bicycle low poly", "tags": ["bicycle"], "why": "велосипеды на улицах"},
+    {"q": "electric scooter", "tags": ["scooter"], "why": "электроскутеры"},
+    {"q": "chinese temple", "tags": ["temple"], "why": "храмовые детали"},
+    {"q": "stone balustrade", "tags": [], "why": "мраморные перила мостов и рвов"}
+  ]
+}

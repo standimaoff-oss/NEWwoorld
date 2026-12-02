@@ -1,0 +1,24 @@
+{
+  "_comment": "CC0 PBR-текстуры и HDRI с Poly Haven для Пекина. Все они разрешены и для коммерческого использования, но здесь взяты как свободный источник без авторских отчислений. Слаг проверен через api.polyhaven.com.",
+  "resolution": "1k",
+  "hdris": [
+    {"slug": "aarfontein_dawn", "why": "рассвет, мягкий горизонт"},
+    {"slug": "abandoned_pathway", "why": "ясный день, солнце"},
+    {"slug": "abandoned_parking", "why": "город, переменная облачность"},
+    {"slug": "aarfontein_dusk", "why": "пасмурные сумерки"}
+  ],
+  "textures": [
+    {"slug": "red_brick_03", "why": "кирпичные стены"},
+    {"slug": "yellow_brick", "why": "императорские стены"},
+    {"slug": "concrete_wall_008", "why": "серые стены хутунов"},
+    {"slug": "brick_4", "why": "состаренный красный кирпич"},
+    {"slug": "brick_floor", "why": "мощение ёлочкой"},
+    {"slug": "brick_moss_001", "why": "старое мощение с мхом"},
+    {"slug": "granite_tile", "why": "гранитная плитка площади"},
+    {"slug": "marble_01", "why": "мраморные перила"},
+    {"slug": "terrazzo_tiles", "why": "интерьеры музеев"},
+    {"slug": "herringbone_parquet", "why": "деревянные интерьеры"},
+    {"slug": "wood_floor", "why": "деревянные полы и балки"}
+  ],
+  "maps": ["Diffuse", "nor_gl", "rough", "AO", "Displacement"]
+}
