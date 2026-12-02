@@ -3,6 +3,8 @@ name: ShopSim release (Windows + Android) and tests
 on:
   push:
     branches: [arena/25ad0140-newwoorld]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -170,7 +172,7 @@ jobs:
           gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
             gh release create "$TAG" \
               --repo "${{ github.repository }}" \
-              --target "${{ github.ref_name }}" \
+              --target "arena/25ad0140-newwoorld" \
               --title "ShopSim ${{ inputs.version }} (Windows + Android)" \
               --notes "Windows 64-bit (exe + assets) and Android APK (arm64-v8a + armeabi-v7a, Android 5.0+, OpenGL ES 3.0, includes Chongqing). Built from standimaoff-oss/Shop-sim@${{ github.sha }}."
           gh release upload "$TAG" --repo "${{ github.repository }}" --clobber \
